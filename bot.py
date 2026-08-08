@@ -1,21 +1,32 @@
 # -*- coding: utf-8 -*-
 """
 Свои — Telegram-бот для первокурсников-иностранцев в Китае (HITSZ).
-Логика: кнопки по категориям + поиск/вопрос своими словами, на который
-отвечает ИИ СТРОГО по твоей базе (svoi_knowledge.json). Чего в базе нет —
-бот честно говорит «пока не знаю».
 
-Что нужно, чтобы он работал (см. README.md, там по шагам):
-  1) TELEGRAM_TOKEN  — токен бота от @BotFather
-  2) GEMINI_API_KEY  — бесплатный ключ из Google AI Studio (для режима ИИ)
-Оба ключа задаются как переменные окружения на хостинге (Railway/Render).
-Если GEMINI_API_KEY не задан — бот всё равно работает, но только кнопками.
+Как отвечает:
+  • Кнопки по категориям + раздел «Кампус».
+  • Вопрос своими словами → ИИ. Если ответ есть в твоей базе (svoi_knowledge.json)
+    — отвечает точно. Если вопроса в базе нет — всё равно помогает, но помечает
+    ответ знаком ⚠️ («не из проверенной базы, уточни»).
+
+Аналитика (чтобы видеть, пользуются ли люди):
+  • /stats — сводка (только для владельца): сколько людей, вопросов, и какие
+    вопросы бот не смог закрыть из базы (это твой список, что дописать).
+  • /myid  — узнать свой Telegram ID (нужен один раз для настройки владельца).
+  • Каждый «пробел» (вопрос не из базы) бот шлёт тебе в личку — так ты копишь их
+    навсегда, даже если хостинг перезапустится.
+
+Переменные окружения (в Railway → Variables):
+  TELEGRAM_TOKEN  — токен бота от @BotFather               (обязательно)
+  GEMINI_API_KEY  — бесплатный ключ из Google AI Studio     (для режима ИИ)
+  GEMINI_MODEL    — имя модели (по умолчанию актуальное)     (необязательно)
+  ADMIN_CHAT_ID   — твой Telegram ID (узнать: /myid)         (для /stats и уведомлений)
 """
 
 import os
 import json
 import asyncio
 import logging
+from collections import deque
 
 from telegram import Update, InlineKeyboardButton, InlineKeyboardMarkup
 from telegram.ext import (
@@ -29,7 +40,8 @@ log = logging.getLogger("svoi")
 # ---------- настройки ----------
 TELEGRAM_TOKEN = os.environ.get("TELEGRAM_TOKEN", "").strip()
 GEMINI_API_KEY = os.environ.get("GEMINI_API_KEY", "").strip()
-MODEL = os.environ.get("GEMINI_MODEL", "gemini-1.5-flash").strip()
+MODEL = os.environ.get("GEMINI_MODEL", "gemini-3.5-flash-lite").strip()
+ADMIN_CHAT_ID = os.environ.get("ADMIN_CHAT_ID", "").strip()
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 with open(os.path.join(HERE, "svoi_knowledge.json"), "r", encoding="utf-8") as f:
@@ -38,6 +50,10 @@ with open(os.path.join(HERE, "svoi_knowledge.json"), "r", encoding="utf-8") as f
 CATS = KB["cats"]            # {'wechat': 'Деньги и WeChat', ...}
 FAQ = KB["faq"]             # [{cat, q, a, terms}, ...]
 CAMPUS = KB["campus"]        # [{name, cn, tip}, ...]
+
+# ---------- простая аналитика (в памяти, сбрасывается при перезапуске) ----------
+STATS = {"users": set(), "questions": 0, "from_base": 0, "general": 0, "empty": 0}
+RECENT_GAPS = deque(maxlen=40)   # вопросы, которых нет в базе
 
 # ---------- ИИ (Google Gemini), опционально ----------
 _ai_model = None
@@ -55,16 +71,17 @@ if GEMINI_API_KEY:
         SYSTEM = (
             "Ты — «Свои», тёплый помощник для студентов из СНГ, которые впервые "
             "приехали учиться в Китай (университет HITSZ, Шэньчжэнь).\n"
-            "Опирайся на базу знаний ниже — в ней есть и вопросы-ответы, и раздел "
-            "КАМПУС (столовые, общаги, банк, офисы, корпуса). Раздел КАМПУС — тоже "
-            "часть базы, используй его наравне с вопросами-ответами.\n"
-            "Пользователь может прислать короткое слово или тему (например «столовая», "
-            "«общага», «виза», «симка», «банк») — восприми это как тему и найди в базе "
-            "подходящую инфу, даже если формулировка не совпадает дословно "
-            "(«столовая» = «столовые», «общага» = «общаги» и т.п.).\n"
-            "Отвечай ТОЛЬКО по базе, ничего не выдумывай. Говори «пока не знаю» лишь "
-            "тогда, когда в базе действительно нет ничего близкого по теме — и тогда "
-            "предложи спросить куратора или заглянуть в ISC (каб. H719).\n"
+            "У тебя есть база знаний ниже: раздел вопросов-ответов и раздел КАМПУС "
+            "(столовые, общаги, банк, офисы, корпуса). Оба раздела — часть базы.\n"
+            "Пользователь может прислать короткое слово или тему («столовая», «общага», "
+            "«виза», «банк») — восприми как тему и найди подходящее в базе, даже если "
+            "формулировка не совпадает дословно.\n\n"
+            "КАК ОТВЕЧАТЬ:\n"
+            "• Отвечай ТОЛЬКО по базе знаний ниже. Ничего не выдумывай.\n"
+            "• Если вопроса в базе нет (или он не про учёбу/жизнь студента в HITSZ, "
+            "или это личное/деликатное/постороннее) — НЕ отвечай по сути. Начни ответ "
+            "со знака ⚠️ и напиши, что этого пока нет в базе, и предложи спросить "
+            "куратора или заглянуть в ISC (каб. H719).\n"
             "Пиши по-русски, коротко, по-дружески, на «ты».\n\n"
             "=== БАЗА ЗНАНИЙ (вопросы-ответы) ===\n" + kb_text +
             "\n\n=== КАМПУС ===\n" + campus_text
@@ -99,8 +116,7 @@ def cat_kb(cat: str) -> InlineKeyboardMarkup:
     rows = []
     for i, item in enumerate(FAQ):
         if item["cat"] == cat:
-            q = item["q"][:60]
-            rows.append([InlineKeyboardButton(q, callback_data=f"q:{i}")])
+            rows.append([InlineKeyboardButton(item["q"][:60], callback_data=f"q:{i}")])
     rows.append([InlineKeyboardButton("← Назад", callback_data="home")])
     return InlineKeyboardMarkup(rows)
 
@@ -113,14 +129,53 @@ WELCOME = (
     "Привет! Я «Свои» 👋\n\n"
     "Помогаю пережить первый год в Китае: WeChat и деньги, симка, ВНЖ, "
     "куратор, элективы, стипендии, посещаемость, кампус.\n\n"
-    "Выбери тему кнопкой ниже — или просто напиши вопрос своими словами, "
-    "и я поищу ответ в базе."
+    "Выбери тему кнопкой ниже — или просто напиши вопрос своими словами."
 )
+
+
+def is_admin(update: Update) -> bool:
+    return bool(ADMIN_CHAT_ID) and str(update.effective_user.id) == ADMIN_CHAT_ID
 
 
 # ---------- хендлеры ----------
 async def start(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
     await update.message.reply_text(WELCOME, reply_markup=home_kb())
+
+
+async def myid(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
+    await update.message.reply_text(
+        f"Твой Telegram ID: `{update.effective_user.id}`\n"
+        "Впиши его в переменную ADMIN_CHAT_ID на Railway, чтобы видеть /stats.",
+        parse_mode="Markdown",
+    )
+
+
+async def stats(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
+    if not is_admin(update):
+        await update.message.reply_text("Эта команда только для владельца бота 🙂")
+        return
+    gaps = "\n".join(f"• {q}" for q in list(RECENT_GAPS)[-15:]) or "— пока нет"
+    await update.message.reply_text(
+        "📊 *Статистика* (с последнего перезапуска)\n\n"
+        f"👤 Пользователей: {len(STATS['users'])}\n"
+        f"❓ Вопросов задано: {STATS['questions']}\n"
+        f"✅ Ответов из базы: {STATS['from_base']}\n"
+        f"⚠️ Вне базы: {STATS['general']}\n"
+        f"🤷 Без ответа: {STATS['empty']}\n\n"
+        f"*Вопросы не из базы (что стоит добавить):*\n{gaps}",
+        parse_mode="Markdown",
+    )
+
+
+async def notify_gap(ctx: ContextTypes.DEFAULT_TYPE, question: str):
+    RECENT_GAPS.append(question)
+    if ADMIN_CHAT_ID:
+        try:
+            await ctx.bot.send_message(
+                ADMIN_CHAT_ID, f"🕳 Вопрос не из базы:\n«{question}»"
+            )
+        except Exception as e:
+            log.warning("Не смог уведомить владельца: %s", e)
 
 
 async def on_button(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
@@ -130,7 +185,6 @@ async def on_button(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
 
     if data == "home":
         await q.edit_message_text(WELCOME, reply_markup=home_kb())
-
     elif data == "campus":
         text = "🗺️ *Где что на кампусе*\n\n" + "\n\n".join(
             f"*{c['name']}* ({c['cn']})\n{c['tip']}" for c in CAMPUS
@@ -139,17 +193,14 @@ async def on_button(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
             text, parse_mode="Markdown",
             reply_markup=InlineKeyboardMarkup([[InlineKeyboardButton("← Назад", callback_data="home")]]),
         )
-
     elif data.startswith("c:"):
         cat = data[2:]
         await q.edit_message_text(
             f"*{CATS.get(cat, cat)}*\nВыбери вопрос:", parse_mode="Markdown",
             reply_markup=cat_kb(cat),
         )
-
     elif data.startswith("q:"):
-        i = int(data[2:])
-        item = FAQ[i]
+        item = FAQ[int(data[2:])]
         terms = ("\n\n🈶 " + " · ".join(item["terms"])) if item.get("terms") else ""
         await q.edit_message_text(
             f"*{item['q']}*\n\n{item['a']}{terms}", parse_mode="Markdown",
@@ -161,6 +212,9 @@ async def on_text(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
     question = (update.message.text or "").strip()
     if not question:
         return
+
+    STATS["users"].add(update.effective_user.id)
+    STATS["questions"] += 1
 
     if _ai_model is None:
         await update.message.reply_text(
@@ -176,7 +230,16 @@ async def on_text(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
         answer = ""
 
     if not answer:
-        answer = "Пока не знаю ответа на это. Спроси куратора или загляни в ISC (каб. H719) 🙏"
+        STATS["empty"] += 1
+        await notify_gap(ctx, question)
+        answer = ("⚠️ Пока не могу ответить точно. Лучше спроси куратора "
+                  "или загляни в ISC (каб. H719) 🙏")
+    elif answer.startswith("⚠️"):
+        STATS["general"] += 1
+        await notify_gap(ctx, question)
+    else:
+        STATS["from_base"] += 1
+
     await update.message.reply_text(answer, reply_markup=home_kb())
 
 
@@ -185,6 +248,8 @@ def main():
         raise SystemExit("Не задан TELEGRAM_TOKEN. Добавь его в переменные окружения.")
     app = Application.builder().token(TELEGRAM_TOKEN).build()
     app.add_handler(CommandHandler("start", start))
+    app.add_handler(CommandHandler("myid", myid))
+    app.add_handler(CommandHandler("stats", stats))
     app.add_handler(CallbackQueryHandler(on_button))
     app.add_handler(MessageHandler(filters.TEXT & ~filters.COMMAND, on_text))
     log.info("Бот запущен.")
