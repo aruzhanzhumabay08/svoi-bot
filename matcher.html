@@ -1,0 +1,216 @@
+<!doctype html>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Свои — подбор вуза</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,600;9..144,900&family=Space+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --ink:#0E1020;--paper:#ECEBE4;--card:#15172B;--cardline:#2A2D45;
+    --muted:#9A9BB0;--line:#D6D4C8;--accent:#4B46FF;--lime:#CBFF4D;
+    --hi:#1FBE7A;--mid:#E8A838;--lo:#E8655A;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--paper);color:var(--ink);font-family:'Space Grotesk',system-ui,sans-serif;line-height:1.45;-webkit-font-smoothing:antialiased}
+  .wrap{max-width:640px;margin:0 auto;padding:0 18px 60px}
+  header{padding:30px 0 6px}
+  .brand{font-weight:700;font-size:.8rem;letter-spacing:3px;text-transform:uppercase;display:flex;align-items:center;gap:9px}
+  .brand .sq{width:14px;height:14px;background:var(--accent);transform:rotate(12deg)}
+  h1{font-family:'Fraunces',serif;font-weight:900;font-size:clamp(2.3rem,9vw,3.4rem);line-height:.95;margin:16px 0 8px;letter-spacing:-1px}
+  .lead{color:#55566B;margin:0;font-size:1.02rem;max-width:36ch}
+  .steps{display:flex;gap:5px;margin:22px 0}
+  .steps>i{flex:1;height:4px;background:var(--line);border-radius:2px}
+  .steps>i.on{background:var(--ink)}
+  /* question */
+  .q{margin-top:6px}
+  .qn{font-family:'Fraunces',serif;font-size:.95rem;color:var(--accent);font-weight:600;margin-bottom:6px}
+  .qt{font-family:'Fraunces',serif;font-size:1.75rem;font-weight:600;line-height:1.1;margin:0 0 4px}
+  .qsub{color:#55566B;font-size:.92rem;margin:0 0 18px}
+  .opts{display:flex;flex-direction:column;gap:9px}
+  .opt{text-align:left;padding:15px 17px;border:2px solid var(--ink);border-radius:2px;background:transparent;font-family:inherit;font-size:1.02rem;color:var(--ink);cursor:pointer;transition:.1s;font-weight:500;display:flex;justify-content:space-between;align-items:center}
+  .opt:hover{background:var(--ink);color:var(--paper)}
+  .opt.sel{background:var(--ink);color:var(--paper)}
+  .opt.sel::after{content:"●";font-size:.7rem}
+  .opt.multi.sel::after{content:"✓"}
+  .hint{font-size:.82rem;color:#7a7b8c;margin-top:10px}
+  .nav{display:flex;gap:10px;margin-top:22px}
+  .btn{padding:15px 22px;border:none;font-family:inherit;font-weight:700;font-size:1rem;cursor:pointer;border-radius:2px}
+  .btn.ghost{background:transparent;border:2px solid var(--ink);color:var(--ink)}
+  .btn.primary{background:var(--accent);color:#fff;flex:1}
+  .btn:disabled{opacity:.35;cursor:default}
+  /* results */
+  .rlead{font-family:'Fraunces',serif;color:#55566B;margin:0 0 4px;font-size:1rem}
+  .res{background:var(--card);color:#fff;border-radius:4px;padding:20px;margin-bottom:12px;position:relative}
+  .res .idx{font-family:'Fraunces',serif;font-size:.85rem;color:var(--lime);font-weight:600;letter-spacing:1px}
+  .res h3{font-family:'Fraunces',serif;font-weight:600;font-size:1.4rem;margin:2px 0 2px;line-height:1.05}
+  .res .loc{color:var(--muted);font-size:.88rem;margin-bottom:14px}
+  .fit{display:flex;align-items:baseline;gap:8px;margin-bottom:4px}
+  .fit .big{font-family:'Fraunces',serif;font-size:2rem;font-weight:900;color:var(--lime)}
+  .fit .lbl{color:var(--muted);font-size:.8rem;text-transform:uppercase;letter-spacing:1px}
+  .schol{display:inline-flex;align-items:center;gap:7px;font-size:.9rem;font-weight:600;padding:7px 12px;border-radius:2px;margin:10px 0 4px}
+  .schol.hi{background:rgba(31,190,122,.16);color:#5EE6A8}
+  .schol.mid{background:rgba(232,168,56,.16);color:#F3C06A}
+  .schol.lo{background:rgba(232,101,90,.16);color:#F19189}
+  .about{color:#C7C8D8;font-size:.93rem;margin:12px 0;line-height:1.5}
+  .more{border-top:1px solid var(--cardline);margin-top:12px;padding-top:12px;display:none}
+  .res.open .more{display:block}
+  .row2{display:flex;gap:20px;flex-wrap:wrap;margin-bottom:8px}
+  .kv{font-size:.85rem}
+  .kv b{display:block;color:var(--muted);font-weight:500;font-size:.72rem;text-transform:uppercase;letter-spacing:.5px;margin-bottom:1px}
+  .why{list-style:none;padding:0;margin:8px 0 0}
+  .why li{font-size:.88rem;color:#C7C8D8;padding-left:18px;position:relative;margin-bottom:3px}
+  .why li::before{content:"→";position:absolute;left:0;color:var(--lime)}
+  .tags{display:flex;flex-wrap:wrap;gap:6px;margin-top:12px}
+  .tag{font-size:.74rem;background:#23263E;color:#AEB0C8;padding:3px 9px;border-radius:2px}
+  .exp{background:none;border:1px solid var(--cardline);color:#fff;font-family:inherit;font-size:.82rem;padding:8px 14px;border-radius:2px;cursor:pointer;margin-top:12px}
+  .note{background:#fff;border:2px solid var(--ink);font-size:.86rem;padding:14px;border-radius:2px;margin:16px 0}
+  .foot{color:#7a7b8c;font-size:.8rem;text-align:center;margin-top:20px;line-height:1.5}
+</style>
+
+<div class="wrap">
+  <header>
+    <div class="brand"><span class="sq"></span> Свои · подбор</div>
+    <h1 id="h1">Куда<br>поступать?</h1>
+    <p class="lead" id="lead">Не уверен в направлении и вузе? 6 вопросов — и покажу, что подходит именно тебе, и где реальнее получить грант.</p>
+  </header>
+
+  <div class="steps" id="steps"></div>
+  <div id="app"></div>
+
+  <p class="foot">Оценки — ориентир, не гарантия. Дедлайны и точные требования проверяй на сайте вуза.</p>
+</div>
+
+<script>
+/* ====== БАЗА ВУЗОВ — правь/добавляй здесь ======
+ lang: en | both | cn   cost: low|mid|high   schol: high|mid|low   select: top|high|mid
+ vibe: metro|south|quiet   level:[bachelor,master]   fields: business,cs,eng,science,humanities,med,art */
+const UNIS=[
+ {n:"Tsinghua University",loc:"Пекин",level:["bachelor","master"],fields:["eng","cs","business","science"],lang:"both",cost:"low",schol:"high",select:"top",vibe:"metro",tags:["#1 Китая","CSC"],about:"Главный технический и исследовательский вуз страны. Огромные ресурсы, сильнейшая инженерия и CS. Поступить очень сложно, но стипендии щедрые."},
+ {n:"Peking University",loc:"Пекин",level:["bachelor","master"],fields:["business","humanities","science","med"],lang:"both",cost:"low",schol:"high",select:"top",vibe:"metro",tags:["#2 Китая","Гуманитарка"],about:"Сильнее всего в гуманитарных, экономике и фундаментальной науке. Самый «академичный» вуз Китая."},
+ {n:"Fudan University",loc:"Шанхай",level:["bachelor","master"],fields:["business","med","humanities","science"],lang:"both",cost:"low",schol:"high",select:"top",vibe:"metro",about:"Топ Шанхая, силён в бизнесе, медицине и журналистике. Много англоязычных магистратур.",tags:["Шанхай","Престиж"]},
+ {n:"Shanghai Jiao Tong (SJTU)",loc:"Шанхай",level:["bachelor","master"],fields:["eng","cs","med","business"],lang:"both",cost:"low",schol:"high",select:"top",vibe:"metro",about:"Инженерия и CS мирового уровня, при этом сильная бизнес-школа (Antai). Шанхай.",tags:["Инженерия"]},
+ {n:"Zhejiang University (ZJU)",loc:"Ханчжоу",level:["bachelor","master"],fields:["eng","cs","business","science"],lang:"both",cost:"low",schol:"high",select:"high",vibe:"quiet",about:"Огромный сильный универ рядом с хабом Alibaba. Отличная база для IT и предпринимательства.",tags:["IT-хаб","CSC"]},
+ {n:"USTC",loc:"Хэфэй",level:["bachelor","master"],fields:["science","cs","eng"],lang:"both",cost:"low",schol:"high",select:"top",vibe:"quiet",about:"Лучший в Китае по фундаментальной науке и физике. Маленький, элитный, для будущих учёных.",tags:["Наука","Исследования"]},
+ {n:"Nanjing University",loc:"Нанкин",level:["bachelor","master"],fields:["science","humanities","business"],lang:"both",cost:"low",schol:"high",select:"high",vibe:"quiet",about:"Старый престижный универ, силён в науках и гуманитарке. Спокойный красивый город.",tags:["Классика"]},
+ {n:"Sun Yat-sen (SYSU)",loc:"Гуанчжоу",level:["bachelor","master"],fields:["business","med","science","humanities"],lang:"both",cost:"low",schol:"high",select:"high",vibe:"south",about:"Главный универ юга, широкий профиль и сильная медицина. Тёплый климат, рядом Гонконг.",tags:["Юг","Медицина"]},
+ {n:"SUSTech",loc:"Шэньчжэнь",level:["bachelor","master"],fields:["science","cs","eng"],lang:"en",cost:"low",schol:"high",select:"high",vibe:"south",about:"Молодой амбициозный техвуз Шэньчжэня, много преподавания на английском, быстро растёт в рейтингах.",tags:["Молодой","Англ","Юг"]},
+ {n:"HIT Shenzhen (HITSZ)",loc:"Шэньчжэнь",level:["bachelor","master"],fields:["eng","cs","business","science"],lang:"both",cost:"low",schol:"high",select:"high",vibe:"south",about:"Филиал Харбинского политеха на тёплом юге. Есть полностью англоязычные программы, сильная инженерия.",tags:["Англо-программы","Юг"]},
+ {n:"Tongji University",loc:"Шанхай",level:["bachelor","master"],fields:["eng","art","science"],lang:"both",cost:"low",schol:"high",select:"high",vibe:"metro",about:"Легенда по архитектуре, дизайну и гражданскому строительству. Исторические связи с Германией.",tags:["Архитектура","Дизайн"]},
+ {n:"Xiamen University",loc:"Сямынь",level:["bachelor","master"],fields:["business","science","humanities"],lang:"both",cost:"low",schol:"high",select:"high",vibe:"quiet",about:"Один из красивейших кампусов Китая у моря, сильная экономика и бизнес.",tags:["У моря","Бизнес"]},
+ {n:"NYU Shanghai",loc:"Шанхай",level:["bachelor","master"],fields:["business","cs","humanities","science"],lang:"en",cost:"high",schol:"mid",select:"high",vibe:"metro",about:"Полноценный кампус Нью-Йоркского университета. Диплом NYU, обучение целиком на английском, liberal arts.",tags:["Диплом NYU","100% англ"]},
+ {n:"Duke Kunshan University",loc:"Куньшань",level:["bachelor","master"],fields:["business","cs","science","humanities"],lang:"en",cost:"high",schol:"mid",select:"high",vibe:"quiet",about:"Совместный универ с Duke (США). Liberal arts, маленькие классы, диплом Duke. Рядом Шанхай.",tags:["Диплом Duke","Liberal arts"]},
+ {n:"CUHK-Shenzhen",loc:"Шэньчжэнь",level:["bachelor","master"],fields:["business","cs","eng","science"],lang:"en",cost:"mid",schol:"high",select:"high",vibe:"south",about:"Кампус Китайского университета Гонконга в Шэньчжэне. Преподавание на английском, сильные стипендии, диплом CUHK.",tags:["Диплом CUHK","Англ","Стипендии"]},
+ {n:"XJTLU",loc:"Сучжоу",level:["bachelor","master"],fields:["business","cs","eng"],lang:"en",cost:"mid",schol:"mid",select:"mid",vibe:"quiet",about:"Совместный с Ливерпулем. Можно получить британский диплом, учёба на английском, поступить реальнее.",tags:["Диплом Ливерпуля","Проще"]},
+ {n:"Nottingham Ningbo (UNNC)",loc:"Нинбо",level:["bachelor","master"],fields:["business","eng","cs","humanities"],lang:"en",cost:"mid",schol:"mid",select:"mid",vibe:"quiet",about:"Британский кампус Ноттингема в Китае. Диплом UK, английский, год можно по обмену в Англии.",tags:["Британский диплом"]},
+ {n:"Wenzhou-Kean",loc:"Вэньчжоу",level:["bachelor"],fields:["business","cs","art"],lang:"en",cost:"mid",schol:"mid",select:"mid",vibe:"quiet",about:"Американский кампус (Kean University). Диплом США, английский, относительно легче поступить.",tags:["Диплом США","Проще"]},
+ {n:"HKUST",loc:"Гонконг",level:["bachelor","master"],fields:["business","eng","cs","science"],lang:"en",cost:"high",schol:"mid",select:"top",vibe:"metro",about:"Топ Азии по технологиям и бизнесу. Полностью английский, международная среда, Гонконг.",tags:["Топ Азии","100% англ"]},
+ {n:"University of Hong Kong",loc:"Гонконг",level:["bachelor","master"],fields:["business","med","humanities","science"],lang:"en",cost:"high",schol:"mid",select:"top",vibe:"metro",about:"Старейший и самый престижный универ Гонконга. Сильная медицина, право, бизнес.",tags:["Престиж","100% англ"]},
+ {n:"CUHK (Hong Kong)",loc:"Гонконг",level:["bachelor","master"],fields:["business","humanities","science","med"],lang:"en",cost:"high",schol:"mid",select:"top",vibe:"metro",about:"Один из топов Гонконга, широкий профиль, билингвальная среда, сильные гуманитарные и бизнес.",tags:["Топ ГК"]},
+];
+
+const FIELDS={business:"Бизнес / экономика",cs:"IT / Computer Science",eng:"Инженерия и технологии",science:"Естественные науки",humanities:"Гуманитарные / соц.",med:"Медицина",art:"Искусство / дизайн"};
+
+const Q=[
+ {k:"level",t:"Какая ступень?",opts:[["bachelor","🎓 Бакалавриат"],["master","📘 Магистратура"]]},
+ {k:"field",t:"Что тебе интересно?",sub:"Можно выбрать несколько",multi:true,opts:Object.entries(FIELDS).map(([v,l])=>[v,l])},
+ {k:"lang",t:"Язык обучения?",opts:[["en","🇬🇧 Английский"],["cn","🇨🇳 Китайский"],["any","🤷 Неважно"]]},
+ {k:"gpa",t:"Твой средний балл?",sub:"Для оценки шанса на стипендию",opts:[["4","🔥 Отличный (90+ / 5.0 / A)"],["3","👍 Хороший (80–89 / 4.0 / B)"],["2","🙂 Средний (70–79 / C)"],["1","😅 Ниже среднего"]]},
+ {k:"test",t:"Язык подтверждён?",sub:"Сертификат",opts:[["strong","💪 IELTS 6.5+ / HSK 5+"],["ok","✅ IELTS 6 / HSK 4"],["weak","⏳ Пока нет / слабый"]]},
+ {k:"vibe",t:"Какой город ближе?",opts:[["metro","🌆 Мегаполис (Пекин/Шанхай/ГК)"],["south","🌴 Тёплый юг (Шэньчжэнь/Гуанчжоу)"],["quiet","🏡 Тихий студ. город"],["any","🤷 Неважно"]]},
+];
+
+let step=0; const ans={field:[]};
+const app=document.getElementById('app'), stepsEl=document.getElementById('steps');
+
+function drawSteps(){stepsEl.innerHTML=Q.map((_,i)=>`<i class="${i<step?'on':''}"></i>`).join('');}
+
+function render(){drawSteps(); step<Q.length?renderQ():renderRes();}
+
+function renderQ(){
+  const q=Q[step];
+  document.getElementById('h1').innerHTML="Куда<br>поступать?";
+  document.getElementById('lead').textContent="Вопрос "+(step+1)+" из "+Q.length;
+  const cur=ans[q.k];
+  app.innerHTML=`<div class="q">
+    <div class="qn">0${step+1}</div>
+    <p class="qt">${q.t}</p>${q.sub?`<p class="qsub">${q.sub}</p>`:''}
+    <div class="opts">${q.opts.map(([v,l])=>{
+      const on=q.multi?(cur||[]).includes(v):cur===v;
+      return `<button class="opt ${q.multi?'multi':''} ${on?'sel':''}" data-v="${v}">${l}</button>`;}).join('')}</div>
+    <div class="nav">
+      <button class="btn ghost" id="back" ${step===0?'disabled':''}>←</button>
+      <button class="btn primary" id="next" ${canNext()?'':'disabled'}>${step===Q.length-1?'Показать результат':'Далее'}</button>
+    </div></div>`;
+  app.querySelectorAll('.opt').forEach(o=>o.onclick=()=>{
+    if(q.multi){ans[q.k]=ans[q.k]||[];const i=ans[q.k].indexOf(o.dataset.v);i>-1?ans[q.k].splice(i,1):ans[q.k].push(o.dataset.v);render();}
+    else{ans[q.k]=o.dataset.v;render();}
+  });
+  document.getElementById('back').onclick=()=>{step--;render();};
+  document.getElementById('next').onclick=()=>{if(canNext()){step++;render();}};
+}
+function canNext(){const q=Q[step];return q.multi?(ans[q.k]||[]).length>0:!!ans[q.k];}
+
+function scholarChance(u){
+  // academic strength vs selectivity + language + availability
+  const sel={top:4,high:3,mid:2}[u.select];
+  const aca=+ans.gpa; const test={strong:2,ok:1,weak:0}[ans.test];
+  let s = aca - sel + 2 + test;            // base
+  if(u.schol==='high')s+=1; if(u.schol==='low')s-=1;
+  if(ans.lang==='en'&&u.lang==='cn')s-=1;
+  if(s>=5)return{lvl:'hi',txt:'Высокий шанс на стипендию'};
+  if(s>=3)return{lvl:'mid',txt:'Средний шанс — побороться можно'};
+  return{lvl:'lo',txt:'Шанс ниже — но подать стоит'};
+}
+
+function fit(u){
+  let s=0,max=0,why=[];
+  // field (multi) вес 3
+  max+=3; const hit=ans.field.filter(f=>u.fields.includes(f));
+  if(hit.length){s+=3; why.push("Сильно по направлению: "+hit.map(f=>FIELDS[f].split(' ')[0]).join(', '));}
+  // lang вес 2
+  max+=2;
+  if(ans.lang==='en'){u.lang==='en'?(s+=2,why.push("Полностью на английском")):u.lang==='both'&&(s+=1,why.push("Есть англоязычные программы"));}
+  else if(ans.lang==='cn'){u.lang!=='en'&&(s+=2);}
+  else s+=1;
+  // vibe вес 2
+  max+=2;
+  if(ans.vibe==='any')s+=1; else if(u.vibe===ans.vibe){s+=2;why.push("Подходит по городу");}
+  // selectivity vs gpa вес 2 (реалистичность)
+  max+=2; const sel={top:4,high:3,mid:2}[u.select];
+  if(+ans.gpa>=sel){s+=2;why.push("Твой балл проходит по планке");} else if(+ans.gpa>=sel-1){s+=1;}
+  return{pct:Math.round(s/max*100),why};
+}
+
+function renderRes(){
+  drawSteps();stepsEl.querySelectorAll('i').forEach(i=>i.classList.add('on'));
+  document.getElementById('h1').innerHTML="Твоя<br>подборка";
+  document.getElementById('lead').textContent="Отсортировано по тому, насколько вуз подходит именно тебе.";
+  const pool=UNIS.filter(u=>u.level.includes(ans.level));
+  const ranked=pool.map(u=>({u,...fit(u),sc:scholarChance(u)})).sort((a,b)=>b.pct-a.pct).slice(0,5);
+  app.innerHTML=ranked.map((r,i)=>`
+   <div class="res" id="r${i}">
+     <div class="idx">0${i+1}</div>
+     <h3>${r.u.n}</h3>
+     <div class="loc">📍 ${r.u.loc}</div>
+     <div class="fit"><span class="big">${r.pct}%</span><span class="lbl">совпадение</span></div>
+     <div class="schol ${r.sc.lvl}">${r.sc.lvl==='hi'?'🟢':r.sc.lvl==='mid'?'🟡':'🟠'} ${r.sc.txt}</div>
+     <div class="about">${r.u.about}</div>
+     <button class="exp" onclick="document.getElementById('r${i}').classList.toggle('open')">Подробнее о вузе ▾</button>
+     <div class="more">
+       <div class="row2">
+         <div class="kv"><b>Язык</b>${r.u.lang==='en'?'Английский':r.u.lang==='both'?'Англ + кит':'Китайский'}</div>
+         <div class="kv"><b>Стоимость</b>${{low:'Невысокая',mid:'Средняя',high:'Высокая'}[r.u.cost]}</div>
+         <div class="kv"><b>Поступить</b>${{top:'Очень сложно',high:'Сложно',mid:'Реально'}[r.u.select]}</div>
+         <div class="kv"><b>Стипендии</b>${{high:'Много',mid:'Есть',low:'Мало'}[r.u.schol]}</div>
+       </div>
+       ${r.why.length?`<ul class="why">${r.why.map(w=>`<li>${w}</li>`).join('')}</ul>`:''}
+     </div>
+     ${r.u.tags?`<div class="tags">${r.u.tags.map(t=>`<span class="tag">${t}</span>`).join('')}</div>`:''}
+   </div>`).join('')
+   + `<div class="note">💡 Шанс на стипендию — грубая прикидка по твоему баллу, языку и планке вуза. Точные условия и дедлайны — на сайте вуза.</div>
+      <button class="btn primary" style="width:100%" onclick="restart()">↺ Пройти заново</button>`;
+}
+function restart(){step=0;for(const k in ans)delete ans[k];ans.field=[];render();}
+render();
+</script>
